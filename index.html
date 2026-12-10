@@ -339,15 +339,15 @@ body {
   <div class="video-wrapper" id="player">
     <div class="slides" id="slides">
       <div class="slide active" data-dur="5200" data-img="/hero/1.jpg"></div>
-      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/1.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
+      <div class="slide" data-dur="4900" data-fallback="/hero/1.jpg"><video muted loop playsinline preload="none" data-src="/hero/1.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
       <div class="slide" data-dur="5200" data-img="/hero/2.jpg"></div>
-      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/2.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
+      <div class="slide" data-dur="4900" data-fallback="/hero/2.jpg"><video muted loop playsinline preload="none" data-src="/hero/2.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
       <div class="slide" data-dur="5200" data-img="/hero/3.jpg"></div>
-      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/3.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
+      <div class="slide" data-dur="4900" data-fallback="/hero/3.jpg"><video muted loop playsinline preload="none" data-src="/hero/3.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
       <div class="slide" data-dur="5200" data-img="/hero/4.jpg"></div>
-      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/4.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
+      <div class="slide" data-dur="4900" data-fallback="/hero/4.jpg"><video muted loop playsinline preload="none" data-src="/hero/4.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
       <div class="slide" data-dur="5200" data-img="/hero/5.jpg"></div>
-      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/5.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
+      <div class="slide" data-dur="4900" data-fallback="/hero/5.jpg"><video muted loop playsinline preload="none" data-src="/hero/5.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
     </div>
 
     <button class="sound-btn" id="soundBtn" aria-label="Turn sound on" aria-pressed="false">
@@ -478,64 +478,87 @@ body {
   const dots = Array.from(document.querySelectorAll('#dots .dot'));
   const soundBtn = document.getElementById('soundBtn');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let idx = 0, timer = null, muted = true;
 
-  // 按需加载：视频才挂 src，静帧才挂 background，避免 10 段一起下载
-  function ensure(n) {
-    const sl = slides[n];
+  // 系统关了动画时：不放视频，但静帧照常轮播（不能整个停死）
+  const order = slides.map(function(_, i){ return i; })
+    .filter(function(i){ return reduce ? !!slides[i].dataset.img : true; });
+
+  if (reduce) {
+    slides.forEach(function(s, i){ if (!s.dataset.img && dots[i]) dots[i].style.display = 'none'; });
+  }
+
+  let pos = 0, timer = null, muted = true;
+
+  function ensure(i) {
+    const sl = slides[i];
     const v = sl.querySelector('video');
+    if (!v) {
+      if (sl.dataset.img && !sl.style.backgroundImage) {
+        sl.style.backgroundImage = 'url("' + sl.dataset.img + '")';
+      }
+      return null;
+    }
+    if (!v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src;
+    // 兜底：视频播不了时至少有一张图，不是黑屏
+    if (sl.dataset.fallback && !sl.style.backgroundImage) {
+      sl.style.backgroundImage = 'url("' + sl.dataset.fallback + '")';
+    }
+    return v;
+  }
+
+  function activate(i) {
+    slides.forEach(function(s, k){ s.classList.toggle('active', k === i); });
+    dots.forEach(function(d, k){ d.classList.toggle('on', k === i); });
+    slides.forEach(function(s, k){ if (k !== i) { const v = s.querySelector('video'); if (v) v.pause(); } });
+
+    const v = ensure(i);
+    soundBtn.style.visibility = v ? 'visible' : 'hidden';
     if (v) {
-      if (!v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src;
-      return v;
+      v.muted = muted;
+      const pr = v.play();
+      if (pr && pr.catch) pr.catch(function(){});   // 被拦就停在兜底静帧
     }
-    if (sl.dataset.img && !sl.style.backgroundImage) {
-      sl.style.backgroundImage = 'url("' + sl.dataset.img + '")';
-    }
-    return null;
+    ensure(order[(pos + 1) % order.length]);        // 预载下一段
   }
 
   function schedule() {
     if (timer) clearTimeout(timer);
-    if (reduce) return;
-    const d = Number(slides[idx].dataset.dur || 5000);
-    timer = setTimeout(function(){ show(idx + 1); }, d);
+    const d = Number(slides[order[pos]].dataset.dur || 5000);
+    timer = setTimeout(function(){
+      pos = (pos + 1) % order.length;
+      activate(order[pos]);
+      schedule();
+    }, d);
   }
 
-  function show(n) {
-    idx = (n + slides.length) % slides.length;
-    slides.forEach(function(s, k){ s.classList.toggle('active', k === idx); });
-    dots.forEach(function(d, k){ d.classList.toggle('on', k === idx); });
-    slides.forEach(function(s, k){ if (k !== idx) { const v = s.querySelector('video'); if (v) v.pause(); } });
-
-    const v = ensure(idx);
-    soundBtn.style.visibility = v ? 'visible' : 'hidden';
-    if (v && !reduce) { v.muted = muted; const pr = v.play(); if (pr && pr.catch) pr.catch(function(){}); }
-    ensure((idx + 1) % slides.length);
-    schedule();
-  }
+  function goTo(p) { pos = (p + order.length) % order.length; activate(order[pos]); schedule(); }
 
   dots.forEach(function(d){
-    d.addEventListener('click', function(){ show(Number(d.dataset.i)); });
+    d.addEventListener('click', function(){
+      const p = order.indexOf(Number(d.dataset.i));
+      if (p >= 0) goTo(p);
+    });
   });
 
   soundBtn.addEventListener('click', function(){
     muted = !muted;
     soundBtn.setAttribute('aria-pressed', String(!muted));
     soundBtn.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off');
-    const v = slides[idx].querySelector('video');
+    const v = slides[order[pos]].querySelector('video');
     if (!v) return;
     v.muted = muted;
     if (!muted) {
       v.currentTime = 0;
       const pr = v.play(); if (pr && pr.catch) pr.catch(function(){});
-      if (timer) { clearTimeout(timer); timer = null; }   // 开声音时停轮播，避免 5 段音频互相打断
+      if (timer) { clearTimeout(timer); timer = null; }
     } else { schedule(); }
   });
 
   document.addEventListener('visibilitychange', function(){
-    if (document.hidden) { if (timer) { clearTimeout(timer); timer = null; }
-      slides.forEach(function(s){ const v = s.querySelector('video'); if (v) v.pause(); }); }
-    else { show(idx); }
+    if (document.hidden) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      slides.forEach(function(s){ const v = s.querySelector('video'); if (v) v.pause(); });
+    } else { activate(order[pos]); schedule(); }
   });
 
   // ── 防下载（客户端威慑：拦住右键/拖拽/长按/开发者工具快捷键）──
@@ -552,7 +575,8 @@ body {
         (e.metaKey && k === 's')) e.preventDefault();
   });
 
-  show(0);
+  activate(order[0]);
+  schedule();
 })();
 </script>
 
