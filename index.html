@@ -6,6 +6,7 @@
 <title>VIVIAN STUDIO · Private Archive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="/hero/1.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -309,8 +310,10 @@ body {
 .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; display: flex; align-items: center; justify-content: center; }
 .slide.active { opacity: 1; }
 .slide video { height: 100vh; height: 100dvh; width: auto; display: block; background: #06060a; }
-.dots { position: absolute; left: 50%; bottom: 78px; transform: translateX(-50%); display: flex; gap: 8px; z-index: 6; }
-.dot { width: 28px; height: 3px; border: 0; padding: 0; background: rgba(240,236,228,.22); cursor: pointer; transition: background .3s; }
+.slide[data-img] { background-color: #06060a; background-repeat: no-repeat; background-position: center center; background-size: auto 100dvh; }
+.slide, .slide video { pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dots { position: absolute; left: 50%; bottom: 78px; transform: translateX(-50%); display: flex; gap: 6px; z-index: 6; }
+.dot { width: 16px; height: 3px; border: 0; padding: 0; background: rgba(240,236,228,.22); cursor: pointer; transition: background .3s; }
 .dot:hover { background: rgba(240,236,228,.45); }
 .dot.on { background: #d4a84b; }
 .sound-btn { position: absolute; right: 24px; bottom: 24px; z-index: 6; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(240,236,228,.25); background: rgba(6,6,10,.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #f0ece4; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color .3s, color .3s; }
@@ -335,11 +338,16 @@ body {
 
   <div class="video-wrapper" id="player">
     <div class="slides" id="slides">
-      <div class="slide active"><video muted loop playsinline preload="auto" poster="/hero/1.jpg" src="/hero/1.mp4"></video></div>
-      <div class="slide"><video muted loop playsinline preload="none" data-poster="/hero/2.jpg" data-src="/hero/2.mp4"></video></div>
-      <div class="slide"><video muted loop playsinline preload="none" data-poster="/hero/3.jpg" data-src="/hero/3.mp4"></video></div>
-      <div class="slide"><video muted loop playsinline preload="none" data-poster="/hero/4.jpg" data-src="/hero/4.mp4"></video></div>
-      <div class="slide"><video muted loop playsinline preload="none" data-poster="/hero/5.jpg" data-src="/hero/5.mp4"></video></div>
+      <div class="slide active" data-dur="5200" data-img="/hero/1.jpg"></div>
+      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/1.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
+      <div class="slide" data-dur="5200" data-img="/hero/2.jpg"></div>
+      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/2.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
+      <div class="slide" data-dur="5200" data-img="/hero/3.jpg"></div>
+      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/3.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
+      <div class="slide" data-dur="5200" data-img="/hero/4.jpg"></div>
+      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/4.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
+      <div class="slide" data-dur="5200" data-img="/hero/5.jpg"></div>
+      <div class="slide" data-dur="4900"><video muted loop playsinline preload="none" data-src="/hero/5.mp4" disablepictureinpicture controlslist="nodownload noremoteplayback"></video></div>
     </div>
 
     <button class="sound-btn" id="soundBtn" aria-label="Turn sound on" aria-pressed="false">
@@ -353,6 +361,11 @@ body {
       <button class="dot" data-i="2" aria-label="Slide 3"></button>
       <button class="dot" data-i="3" aria-label="Slide 4"></button>
       <button class="dot" data-i="4" aria-label="Slide 5"></button>
+      <button class="dot" data-i="5" aria-label="Slide 6"></button>
+      <button class="dot" data-i="6" aria-label="Slide 7"></button>
+      <button class="dot" data-i="7" aria-label="Slide 8"></button>
+      <button class="dot" data-i="8" aria-label="Slide 9"></button>
+      <button class="dot" data-i="9" aria-label="Slide 10"></button>
     </div>
   </div>
 
@@ -465,52 +478,81 @@ body {
   const dots = Array.from(document.querySelectorAll('#dots .dot'));
   const soundBtn = document.getElementById('soundBtn');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const DUR = 7000;
   let idx = 0, timer = null, muted = true;
 
-  // 懒加载：首次需要时才挂 src/poster，避免 5 张海报一起下载
+  // 按需加载：视频才挂 src，静帧才挂 background，避免 10 段一起下载
   function ensure(n) {
-    const v = slides[n].querySelector('video');
-    if (!v.getAttribute('src') && v.dataset.src) {
-      if (v.dataset.poster) v.poster = v.dataset.poster;
-      v.src = v.dataset.src;
+    const sl = slides[n];
+    const v = sl.querySelector('video');
+    if (v) {
+      if (!v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src;
+      return v;
     }
-    return v;
+    if (sl.dataset.img && !sl.style.backgroundImage) {
+      sl.style.backgroundImage = 'url("' + sl.dataset.img + '")';
+    }
+    return null;
+  }
+
+  function schedule() {
+    if (timer) clearTimeout(timer);
+    if (reduce) return;
+    const d = Number(slides[idx].dataset.dur || 5000);
+    timer = setTimeout(function(){ show(idx + 1); }, d);
   }
 
   function show(n) {
     idx = (n + slides.length) % slides.length;
-    slides.forEach((s, k) => s.classList.toggle('active', k === idx));
-    dots.forEach((d, k) => d.classList.toggle('on', k === idx));
-    slides.forEach((s, k) => { if (k !== idx) { const v = s.querySelector('video'); if (v) v.pause(); } });
-    if (reduce) return;
+    slides.forEach(function(s, k){ s.classList.toggle('active', k === idx); });
+    dots.forEach(function(d, k){ d.classList.toggle('on', k === idx); });
+    slides.forEach(function(s, k){ if (k !== idx) { const v = s.querySelector('video'); if (v) v.pause(); } });
+
     const v = ensure(idx);
-    v.muted = muted;
-    const pr = v.play(); if (pr && pr.catch) pr.catch(function(){});
+    soundBtn.style.visibility = v ? 'visible' : 'hidden';
+    if (v && !reduce) { v.muted = muted; const pr = v.play(); if (pr && pr.catch) pr.catch(function(){}); }
     ensure((idx + 1) % slides.length);
+    schedule();
   }
 
-  function stop() { if (timer) { clearInterval(timer); timer = null; } }
-  function start() { stop(); if (!reduce) timer = setInterval(function(){ show(idx + 1); }, DUR); }
-
   dots.forEach(function(d){
-    d.addEventListener('click', function(){ show(Number(d.dataset.i)); start(); });
+    d.addEventListener('click', function(){ show(Number(d.dataset.i)); });
   });
 
   soundBtn.addEventListener('click', function(){
     muted = !muted;
     soundBtn.setAttribute('aria-pressed', String(!muted));
     soundBtn.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off');
-    const v = ensure(idx);
+    const v = slides[idx].querySelector('video');
+    if (!v) return;
     v.muted = muted;
-    if (!muted) { v.currentTime = 0; const pr = v.play(); if (pr && pr.catch) pr.catch(function(){}); stop(); }
-    else { start(); }
+    if (!muted) {
+      v.currentTime = 0;
+      const pr = v.play(); if (pr && pr.catch) pr.catch(function(){});
+      if (timer) { clearTimeout(timer); timer = null; }   // 开声音时停轮播，避免 5 段音频互相打断
+    } else { schedule(); }
   });
 
-  document.addEventListener('visibilitychange', function(){ document.hidden ? stop() : start(); });
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) { if (timer) { clearTimeout(timer); timer = null; }
+      slides.forEach(function(s){ const v = s.querySelector('video'); if (v) v.pause(); }); }
+    else { show(idx); }
+  });
+
+  // ── 防下载（客户端威慑：拦住右键/拖拽/长按/开发者工具快捷键）──
+  ['contextmenu', 'dragstart', 'selectstart'].forEach(function(ev){
+    document.addEventListener(ev, function(e){
+      if (e.target && e.target.closest && e.target.closest('#player')) e.preventDefault();
+    }, { passive: false });
+  });
+  document.addEventListener('keydown', function(e){
+    var k = (e.key || '').toLowerCase();
+    if (e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['i','j','c'].indexOf(k) >= 0) ||
+        (e.ctrlKey && k === 'u') || (e.ctrlKey && k === 's') ||
+        (e.metaKey && k === 's')) e.preventDefault();
+  });
 
   show(0);
-  start();
 })();
 </script>
 
