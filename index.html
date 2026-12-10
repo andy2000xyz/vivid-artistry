@@ -422,7 +422,19 @@ body {
 .store-btn:hover {
     background: #e8c062;
     transform: translateY(-1px);
-}</style>
+}/* ─── INSIDE TEASER ─── */
+.inside-section { margin-top: 56px; }
+.inside-section h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 11px; font-weight: 500; letter-spacing: 0.3em; text-transform: uppercase; color: #888899; margin-bottom: 8px; }
+.inside-lead { font-size: 12px; color: #666677; margin-bottom: 24px; }
+.inside-grid { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; max-width: 640px; margin: 0 auto 24px; }
+.inside-card { width: 180px; text-decoration: none; color: inherit; border: 1px solid #1e1e2e; border-radius: 6px; overflow: hidden; background: #0e0e14; transition: border-color .3s, transform .3s; }
+.inside-card:hover { border-color: #d4a84b; transform: translateY(-2px); }
+.inside-card img { width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; display: block; background: #12121a; }
+.inside-card .ic-body { padding: 10px 12px 12px; text-align: left; }
+.inside-card .ic-name { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 14px; color: #fff; line-height: 1.25; margin-bottom: 3px; }
+.inside-card .ic-count { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #d4a84b; }
+@media (max-width: 640px) { .inside-card { width: calc(50% - 6px); } }
+</style>
 </head>
 <body>
 
@@ -497,6 +509,27 @@ body {
       <a href="https://www.patreon.com/c/vividartistry/membership" data-pat="archive" class="store-btn" style="font-size:11px;padding:16px 44px;min-width:280px;">Unlock the Archive on Patreon →</a>
       <a href="/purchase/" class="tg-link" style="padding:15px 28px;">Browse all 28 volumes</a>
     </div>
+  </div>
+
+    <div class="inside-section">
+    <div class="portal-divider"></div>
+    <h2>Also inside</h2>
+    <p class="inside-lead">Beyond the photo books — every collection below is included in the same membership.</p>
+    <div class="inside-grid">
+      <a class="inside-card" href="https://www.patreon.com/collection/2174515" target="_blank" rel="noopener">
+        <img src="/collections/2174515/p1.jpg" alt="After Hours With My Beautie" loading="lazy" width="600" height="750">
+        <div class="ic-body"><div class="ic-name">After Hours With My Beautie</div><div class="ic-count">640 posts</div></div>
+      </a>
+      <a class="inside-card" href="https://www.patreon.com/collection/2528383" target="_blank" rel="noopener">
+        <img src="/collections/2528383/p1.jpg" alt="360° Vivid View" loading="lazy" width="600" height="750">
+        <div class="ic-body"><div class="ic-name">360° Vivid View</div><div class="ic-count">44 posts</div></div>
+      </a>
+      <a class="inside-card" href="https://www.patreon.com/collection/2415929" target="_blank" rel="noopener">
+        <img src="/collections/2415929/p1.jpg" alt="Vivian's AI Cinema" loading="lazy" width="600" height="750">
+        <div class="ic-body"><div class="ic-name">Vivian's AI Cinema</div><div class="ic-count">49 posts</div></div>
+      </a>
+    </div>
+    <a href="/collections/" class="tg-link" style="padding:12px 26px;">See everything inside →</a>
   </div>
 
   <div class="social-section">
