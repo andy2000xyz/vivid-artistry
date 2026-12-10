@@ -309,8 +309,8 @@ body {
 .slides { position: absolute; inset: 0; }
 .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; display: flex; align-items: center; justify-content: center; }
 .slide.active { opacity: 1; }
-.slide video { height: 100vh; height: 100dvh; width: auto; display: block; background: #06060a; }
-.slide[data-img] { background-color: #06060a; background-repeat: no-repeat; background-position: center center; background-size: auto 100dvh; }
+.slide video { height: 100vh; height: 100dvh; width: auto; display: block; }
+.slide { background-color: #06060a; background-repeat: no-repeat; background-position: center center; background-size: auto 100dvh; }
 .slide, .slide video { pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .dots { position: absolute; left: 50%; bottom: 78px; transform: translateX(-50%); display: flex; gap: 6px; z-index: 6; }
 .dot { width: 16px; height: 3px; border: 0; padding: 0; background: rgba(240,236,228,.22); cursor: pointer; transition: background .3s; }
@@ -499,10 +499,8 @@ body {
       return null;
     }
     if (!v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src;
-    // 兜底：视频播不了时至少有一张图，不是黑屏
-    if (sl.dataset.fallback && !sl.style.backgroundImage) {
-      sl.style.backgroundImage = 'url("' + sl.dataset.fallback + '")';
-    }
+    // 提前缓冲，切换时第一帧已就绪，不会黑屏也不用垫图
+    if (v.preload !== 'auto') { v.preload = 'auto'; v.load(); }
     return v;
   }
 
@@ -513,10 +511,18 @@ body {
 
     const v = ensure(i);
     soundBtn.style.visibility = v ? 'visible' : 'hidden';
+    if (v && slides[i].dataset.fallback && !slides[i].style.backgroundImage) {
+      // 先用兜底图垫着，第一帧出来后撤掉
+      slides[i].style.backgroundImage = 'url("' + slides[i].dataset.fallback + '")';
+      v.addEventListener('playing', function clear() {
+        slides[i].style.backgroundImage = '';
+        v.removeEventListener('playing', clear);
+      }, { once: true });
+    }
     if (v) {
       v.muted = muted;
       const pr = v.play();
-      if (pr && pr.catch) pr.catch(function(){});   // 被拦就停在兜底静帧
+      if (pr && pr.catch) pr.catch(function(){});
     }
     ensure(order[(pos + 1) % order.length]);        // 预载下一段
   }
